@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Onchain Edge Index — Independent Dashboard</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #080f1c;
+    --bg2: #0b1424;
+    --panel: #101a2e;
+    --panel-2: #0d1627;
+    --line: rgba(148, 163, 184, 0.16);
+    --line-strong: rgba(148, 163, 184, 0.28);
+    --text: #e7eef9;
+    --muted: #8ea0ba;
+    --muted-2: #6f819a;
+    --accent: #5eead4;
+    --white: #f8fafc;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background:
+      radial-gradient(1100px 520px at 15% -10%, rgba(45, 212, 191, 0.09), transparent 60%),
+      radial-gradient(900px 480px at 85% 0%, rgba(96, 165, 250, 0.08), transparent 55%),
+      var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 26px 20px 44px; }
+
+  /* Header */
+  .top {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 16px; flex-wrap: wrap; margin-bottom: 20px;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 21px; font-weight: 700; letter-spacing: -0.02em;
+  }
+  .brand-mark {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 4px rgba(94, 234, 212, 0.12), 0 0 18px rgba(94, 234, 212, 0.45);
+    flex: none;
+  }
+  .tag {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+    color: #99f6e4; background: rgba(20, 184, 166, 0.14);
+    border: 1px solid rgba(94, 234, 212, 0.28);
+    border-radius: 999px; padding: 3px 9px; margin-left: 2px;
+  }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 5px; padding-left: 22px; }
+  .top-right { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; color: #cbd5e1;
+    background: rgba(15, 23, 42, 0.7);
+    border: 1px solid var(--line);
+    border-radius: 999px; padding: 6px 11px; white-space: nowrap;
+  }
+
+  /* Cards and grid */
+  .card {
+    background: linear-gradient(180deg, rgba(17, 27, 46, 0.94), rgba(13, 22, 39, 0.94));
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 18px;
+    box-shadow: 0 10px 28px rgba(2, 6, 23, 0.28);
+    min-width: 0;
+  }
+  .eyebrow {
+    display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.09em;
+    text-transform: uppercase; color: var(--muted-2); margin-bottom: 10px;
+  }
+  .hero {
+    display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    gap: 16px; margin-bottom: 16px;
+  }
+  .right-stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  /* Score card */
+  .score-card { display: flex; flex-direction: column; }
+  .score-main {
+    display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
+    padding: 4px 0 14px;
+  }
+  .gauge-wrap { position: relative; width: min(280px, 100%); flex: 0 0 auto; }
+  .gauge-wrap svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .gauge-center {
+    position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%);
+    text-align: center; line-height: 1; pointer-events: none;
+  }
+  .score { font-size: 42px; font-weight: 750; letter-spacing: -0.04em; color: var(--white); }
+  .score-den { font-size: 11px; color: var(--muted-2); margin-top: 6px; letter-spacing: 0.04em; }
+  .signal { flex: 1 1 190px; min-width: 0; }
+  .signal-title { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+  .signal-risk { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .dca-chip {
+    display: inline-flex; align-items: center; gap: 8px;
+    margin-top: 14px; padding: 7px 12px; border-radius: 10px;
+    font-size: 13px; font-weight: 700; border: 1px solid var(--line-strong);
+    background: rgba(148, 163, 184, 0.08);
+  }
+  .dca-note { color: var(--muted); font-size: 12.5px; margin-top: 8px; }
+  .score-foot {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line);
+  }
+  .mini { background: rgba(2, 6, 23, 0.24); border: 1px solid rgba(148, 163, 184, 0.1); border-radius: 10px; padding: 9px 11px; min-width: 0; }
+  .mini-label { display: block; font-size: 10.5px; color: var(--muted-2); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 650; }
+  .mini-val { display: block; margin-top: 3px; font-size: 15px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Stat cards */
+  .stat { display: flex; flex-direction: column; min-height: 128px; }
+  .stat .eyebrow { margin-bottom: 6px; }
+  .stat-val { font-size: 25px; font-weight: 720; letter-spacing: -0.025em; line-height: 1.2; }
+  .stat-note { color: var(--muted); font-size: 12px; margin-top: 5px; }
+  .live-line { color: #99f6e4; font-size: 11.5px; margin-top: auto; padding-top: 8px; min-height: 17px; }
+
+  /* Components */
+  .components-card { flex: 1; }
+  .components { display: flex; flex-direction: column; gap: 13px; }
+  .comp-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .comp-name { font-size: 12.5px; color: #cbd5e1; font-weight: 600; }
+  .comp-val { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--white); }
+  .bar { height: 7px; border-radius: 999px; background: rgba(148, 163, 184, 0.14); overflow: hidden; margin-top: 6px; }
+  .bar-fill { height: 100%; border-radius: 999px; min-width: 2px; }
+  .comp-foot { display: flex; justify-content: space-between; margin-top: 4px; color: var(--muted-2); font-size: 11px; }
+  .comp-rf { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  /* Chart */
+  .chart-card { padding-bottom: 12px; }
+  .chart-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+  .chart-head .eyebrow { margin-bottom: 3px; }
+  .chart-sub { color: var(--muted); font-size: 12px; }
+  .range-btns { display: inline-flex; gap: 3px; background: rgba(2, 6, 23, 0.4); border: 1px solid var(--line); padding: 3px; border-radius: 10px; }
+  .range-btns button {
+    appearance: none; background: transparent; color: var(--muted); border: 0;
+    border-radius: 7px; padding: 5px 10px; font-size: 12px; font-weight: 650; cursor: pointer;
+    font-family: inherit;
+  }
+  .range-btns button:hover { color: var(--text); }
+  .range-btns button.active { background: rgba(94, 234, 212, 0.14); color: #99f6e4; box-shadow: inset 0 0 0 1px rgba(94, 234, 212, 0.24); }
+  .chart-box { position: relative; width: 100%; height: 360px; }
+  #chart { display: block; width: 100%; height: 100%; }
+  .chart-tip {
+    position: absolute; z-index: 5; pointer-events: none;
+    width: max-content; max-width: min(270px, 88vw);
+    background: rgba(8, 15, 28, 0.96);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px; padding: 10px 11px;
+    box-shadow: 0 14px 36px rgba(2, 6, 23, 0.55);
+    font-size: 12px; color: var(--text);
+  }
+  .tip-date { font-weight: 700; margin-bottom: 5px; }
+  .tip-row { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; }
+  .tip-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .tip-band { color: var(--muted); font-size: 11.5px; margin-left: 2px; }
+  .tip-grid { display: grid; grid-template-columns: auto auto; column-gap: 14px; row-gap: 2px; color: var(--muted); font-size: 11.5px; }
+  .tip-grid span:nth-child(even) { color: #dbe4f0; text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* Tables */
+  .lower { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.25fr); gap: 16px; margin-top: 16px; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th {
+    text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--muted-2); font-weight: 700; padding: 0 8px 8px 0; white-space: nowrap;
+    border-bottom: 1px solid var(--line);
+  }
+  td { padding: 7px 8px 7px 0; border-bottom: 1px solid rgba(148, 163, 184, 0.08); vertical-align: middle; white-space: nowrap; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover td { background: rgba(148, 163, 184, 0.04); }
+  .playbook tr.current td { background: rgba(94, 234, 212, 0.08); }
+  .playbook tr.current td:first-child { box-shadow: inset 2px 0 0 var(--accent); }
+  .swatch { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
+  .risk-inline { display: block; color: var(--muted-2); font-size: 11px; margin-top: 1px; }
+  .sig-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+  .playbook td { white-space: normal; }
+
+  /* Footer */
+  .foot { color: var(--muted-2); font-size: 11.5px; line-height: 1.65; margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .foot code { color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .foot div + div { margin-top: 5px; }
+
+  /* Responsive */
+  @media (max-width: 940px) {
+    .hero { grid-template-columns: 1fr; }
+    .lower { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding: 18px 13px 32px; }
+    .two-col { grid-template-columns: 1fr; }
+    .score-main { gap: 12px; }
+    .gauge-wrap { width: 230px; }
+    .score { font-size: 36px; }
+    .signal-title { font-size: 19px; }
+    .stat-val { font-size: 22px; }
+    .chart-box { height: 300px; }
+    .score-foot { grid-template-columns: 1fr 1fr; }
+    .score-foot .mini:last-child { grid-column: 1 / -1; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="brand">
+        <span class="brand-mark"></span>
+        Onchain Edge Index
+        <span class="tag">independent rebuild</span>
+      </div>
+      <div class="sub">Daily Bitcoin risk score from Puell Multiple, NUPL and MVRV</div>
+    </div>
+    <div class="top-right">
+      <span class="pill" id="data-pill">Through —</span>
+      <span class="pill" id="source-pill">Source —</span>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="card score-card">
+      <span class="eyebrow">Current reading</span>
+      <div class="score-main">
+        <div class="gauge-wrap">
+          <svg id="gauge" viewBox="0 0 240 140" role="img" aria-label="Onchain Edge Index gauge"></svg>
+          <div class="gauge-center">
+            <div class="score" id="score">—</div>
+            <div class="score-den">out of 100</div>
+          </div>
+        </div>
+        <div class="signal">
+          <div class="signal-title" id="band-label">—</div>
+          <div class="signal-risk" id="risk-label">—</div>
+          <div class="dca-chip" id="dca-chip">DCA factor —</div>
+          <div class="dca-note" id="dca-note">—</div>
+        </div>
+      </div>
+      <div class="score-foot">
+        <div class="mini"><span class="mini-label">Prior close</span><span class="mini-val" id="prev-index">—</span></div>
+        <div class="mini"><span class="mini-label">Day change</span><span class="mini-val" id="day-change">—</span></div>
+        <div class="mini"><span class="mini-label">Data through</span><span class="mini-val" id="data-through">—</span></div>
+      </div>
+    </div>
+
+    <div class="right-stack">
+      <div class="two-col">
+        <div class="card stat">
+          <span class="eyebrow">BTC price</span>
+          <div class="stat-val" id="btc-price">—</div>
+          <div class="stat-note" id="price-note">Daily close</div>
+          <div class="live-line" id="live-price"></div>
+        </div>
+        <div class="card stat">
+          <span class="eyebrow">30-day index change</span>
+          <div class="stat-val" id="change-30d">—</div>
+          <div class="stat-note" id="change-30d-note">—</div>
+          <div class="live-line" id="score-change-live"></div>
+        </div>
+      </div>
+      <div class="card components-card">
+        <span class="eyebrow">Components of the score</span>
+        <div class="components" id="components"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card chart-card">
+    <div class="chart-head">
+      <div>
+        <span class="eyebrow">Index history</span>
+        <div class="chart-sub" id="chart-sub">Shaded zones are the DCA bands · hover for daily values</div>
+      </div>
+      <div class="range-btns" id="range-btns">
+        <button type="button" data-range="90">90D</button>
+        <button type="button" data-range="365" class="active">1Y</button>
+        <button type="button" data-range="730">2Y</button>
+        <button type="button" data-range="all">All</button>
+      </div>
+    </div>
+    <div class="chart-box" id="chart-box">
+      <canvas id="chart" aria-label="Onchain Edge Index history"></canvas>
+      <div class="chart-tip" id="chart-tip" hidden></div>
+    </div>
+  </section>
+
+  <section class="lower">
+    <div class="card">
+      <span class="eyebrow">DCA playbook</span>
+      <div class="table-wrap">
+        <table class="playbook" id="playbook"></table>
+      </div>
+    </div>
+    <div class="card">
+      <span class="eyebrow">Recent readings</span>
+      <div class="table-wrap">
+        <table class="recent" id="recent-table"></table>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <div>
+      <strong>Method</strong> — Each metric is mapped to a 0–100 risk factor with the piecewise
+      linear rules reverse-engineered from the Onchain Edge sheet; the index is the equal-weight
+      average of the three risk factors and the DCA factor is a banded lookup on the rounded score.
+    </div>
+    <div id="sources-note"></div>
+    <div>
+      Not financial advice. Generated by <code>onchain_edge.py</code> · <span id="built-at">—</span>
+    </div>
+  </footer>
+</div>
+
+<script>
+const DATA = __DATA_JSON__;
+const META = __META_JSON__;
+
+(function () {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+  const numFmt = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const fmtUsd = (v) => "$" + numFmt.format(Number(v));
+  const fmtSigned = (v, dp) => (Number(v) > 0 ? "+" : "") + Number(v).toFixed(dp == null ? 2 : dp);
+  const fmtDca = (v) => {
+    const n = Number(v);
+    const s = Number.isInteger(n) ? String(n) : n.toFixed(1);
+    return n > 0 ? "+" + s : s;
+  };
+  const parseDate = (d) => new Date(d + "T00:00:00Z");
+  const fmtDateLong = (d) => parseDate(d).toLocaleDateString("en-US", { timeZone: "UTC", year: "numeric", month: "short", day: "numeric" });
+  const fmtDateShort = (d) => {
+    const dt = parseDate(d);
+    const opts = { timeZone: "UTC", month: "short", day: "numeric" };
+    if (dt.getUTCFullYear() !== latestDateYear()) opts.year = "numeric";
+    return dt.toLocaleDateString("en-US", opts);
+  };
+  const latestDateYear = () => parseDate(DATA[DATA.length - 1].d).getUTCFullYear();
+  const sourceName = (s) => ({ sheet: "sheet archive", bitview: "Bitview", explore21: "Explore21" }[s] || s);
+
+  function hexA(hex, alpha) {
+    const h = (hex || "#94a3b8").replace("#", "");
+    const full = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
+    const n = parseInt(full, 16);
+    return "rgba(" + ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + alpha + ")";
+  }
+
+  function bandFor(score) {
+    const s = Math.round(Number(score) * 100) / 100;
+    for (const b of META.bands) {
+      if (s <= b.hi) return b;
+    }
+    return META.bands[META.bands.length - 1];
+  }
+
+  function dcaAction(f) {
+    const n = Number(f);
+    if (n > 0) return "Deploy " + n + "× your normal DCA buy size.";
+    if (n < 0) return "Trim / sell " + Math.abs(n) + "× your normal DCA size.";
+    return "Neutral: keep regular DCA only (factor 0).";
+  }
+
+  function dcaDescription(f) {
+    const n = Number(f);
+    if (n > 0) return "Deploy " + n + "× normal DCA amount";
+    if (n < 0) return "Trim / sell " + Math.abs(n) + "× normal DCA amount";
+    return "Neutral — regular DCA only";
+  }
+
+  const latest = DATA[DATA.length - 1];
+  const prev = DATA.length > 1 ? DATA[DATA.length - 2] : null;
+  const latestBand = bandFor(latest.i);
+
+  // Header
+  $("data-pill").textContent = "Through " + fmtDateLong(latest.d);
+  $("source-pill").textContent = "Latest source: " + sourceName(META.source);
+
+  // Hero values
+  $("score").textContent = Number(latest.i).toFixed(2);
+  $("band-label").textContent = latestBand.label;
+  $("band-label").style.color = latestBand.color;
+  $("risk-label").textContent = latestBand.risk + " · " + latestBand.range_label + " band";
+  const chip = $("dca-chip");
+  chip.textContent = "DCA factor " + fmtDca(latest.f);
+  chip.style.color = latestBand.color;
+  chip.style.background = hexA(latestBand.color, 0.13);
+  chip.style.borderColor = hexA(latestBand.color, 0.34);
+  $("dca-note").textContent = dcaAction(latest.f);
+
+  $("prev-index").textContent = prev ? Number(prev.i).toFixed(2) : "—";
+  $("day-change").textContent = prev ? fmtSigned(latest.i - prev.i) : "—";
+  $("data-through").textContent = fmtDateLong(latest.d);
+
+  $("btc-price").textContent = fmtUsd(latest.p);
+  $("price-note").textContent = "Daily close · " + fmtDateLong(latest.d);
+  if (META.live_price && META.live_price.price) {
+    $("live-price").textContent = "Build-time spot " + fmtUsd(META.live_price.price) + " · " + META.live_price.source;
+  } else {
+    $("live-price").textContent = "";
+  }
+
+  // 30-day change card
+  const ref = DATA.length > 30 ? DATA[DATA.length - 31] : DATA[0];
+  $("change-30d").textContent = fmtSigned(latest.i - ref.i);
+  $("change-30d-note").textContent = "From " + Number(ref.i).toFixed(2) + " on " + fmtDateShort(ref.d);
+  const price30 = DATA.length > 30 ? ((latest.p / ref.p - 1) * 100) : null;
+  $("score-change-live").textContent = price30 == null ? "" : "BTC price " + fmtSigned(price30, 1) + "% over same window";
+
+  // Gauge
+  function renderGauge(score) {
+    const svg = $("gauge");
+    const cx = 120, cy = 100, r = 84, sw = 15;
+    const polar = (deg) => {
+      const a = (deg * Math.PI) / 180;
+      return [cx + r * Math.cos(a), cy - r * Math.sin(a)];
+    };
+    let parts = [];
+    for (const b of META.bands) {
+      const a0 = 180 - (b.lo / 100) * 180;
+      const a1 = 180 - (b.hi / 100) * 180;
+      const p0 = polar(a0), p1 = polar(a1);
+      const active = score >= b.lo && (score < b.hi || (b.hi === 100 && score <= 100));
+      parts.push(
+        '<path d="M ' + p0[0].toFixed(2) + " " + p0[1].toFixed(2) +
+        " A " + r + " " + r + " 0 0 1 " + p1[0].toFixed(2) + " " + p1[1].toFixed(2) +
+        '" fill="none" stroke="' + b.color + '" stroke-width="' + sw + '" stroke-linecap="butt" opacity="' + (active ? 1 : 0.62) + '"></path>'
+      );
+    }
+    const markerAngle = 180 - (Math.max(0, Math.min(100, score)) / 100) * 180;
+    const ma = (markerAngle * Math.PI) / 180;
+    const r1 = r - sw / 2 - 3, r2 = r + sw / 2 + 3;
+    const x1 = cx + r1 * Math.cos(ma), y1 = cy - r1 * Math.sin(ma);
+    const x2 = cx + r2 * Math.cos(ma), y2 = cy - r2 * Math.sin(ma);
+    parts.push(
+      '<line x1="' + x1.toFixed(2) + '" y1="' + y1.toFixed(2) + '" x2="' + x2.toFixed(2) + '" y2="' + y2.toFixed(2) +
+      '" stroke="#f8fafc" stroke-width="3.5" stroke-linecap="round"></line>'
+    );
+    svg.innerHTML = parts.join("");
+  }
+  renderGauge(latest.i);
+
+  // Components
+  const comps = [
+    { name: "Puell Multiple", val: latest.pu, rf: latest.pr },
+    { name: "NUPL", val: latest.nu, rf: latest.nr },
+    { name: "MVRV", val: latest.mv, rf: latest.mr }
+  ];
+  $("components").innerHTML = comps.map((c) => {
+    const b = bandFor(c.rf);
+    const w = Math.max(0, Math.min(100, Number(c.rf)));
+    return (
+      '<div class="comp">' +
+        '<div class="comp-top"><span class="comp-name">' + c.name + '</span><span class="comp-val">' + Number(c.val).toFixed(3) + "</span></div>" +
+        '<div class="bar"><div class="bar-fill" style="width:' + w.toFixed(2) + "%;background:" + b.color + '"></div></div>' +
+        '<div class="comp-foot"><span>Risk factor</span><span class="comp-rf">' + Number(c.rf).toFixed(3) + "</span></div>" +
+      "</div>"
+    );
+  }).join("");
+
+  // Playbook table
+  $("playbook").innerHTML =
+    "<thead><tr><th>Band</th><th>Signal</th><th class=\"num\">DCA</th></tr></thead><tbody>" +
+    META.bands.map((b) => {
+      const current = bandFor(latest.i) === b;
+      const dcaTxt = fmtDca(b.dca) + (Number(b.dca) > 0 ? "×" : Number(b.dca) < 0 ? "×" : "");
+      return (
+        '<tr class="' + (current ? "current" : "") + '">' +
+          '<td><span class="swatch" style="background:' + b.color + '"></span>' + b.range_label + "</td>" +
+          "<td>" + b.label + '<span class="risk-inline">' + b.risk + "</span></td>" +
+          '<td class="num">' + dcaTxt + "</td>" +
+        "</tr>"
+      );
+    }).join("") +
+    "</tbody>";
+
+  // Recent readings table
+  const recent = DATA.slice(-12).reverse();
+  $("recent-table").innerHTML =
+    "<thead><tr><th>Date</th><th class=\"num\">Price</th><th class=\"num\">Index</th><th>Signal</th><th class=\"num\">DCA</th><th class=\"num\">Puell</th><th class=\"num\">NUPL</th><th class=\"num\">MVRV</th></tr></thead><tbody>" +
+    recent.map((r) => {
+      const b = bandFor(r.i);
+      return (
+        "<tr>" +
+          "<td>" + fmtDateShort(r.d) + "</td>" +
+          '<td class="num">' + fmtUsd(r.p) + "</td>" +
+          '<td class="num"><strong>' + Number(r.i).toFixed(2) + "</strong></td>" +
+          '<td><span class="sig-dot" style="background:' + b.color + '"></span>' + b.label + "</td>" +
+          '<td class="num">' + fmtDca(r.f) + "</td>" +
+          '<td class="num">' + Number(r.pu).toFixed(3) + "</td>" +
+          '<td class="num">' + Number(r.nu).toFixed(3) + "</td>" +
+          '<td class="num">' + Number(r.mv).toFixed(3) + "</td>" +
+        "</tr>"
+      );
+    }).join("") +
+    "</tbody>";
+
+  // Footer
+  $("sources-note").innerHTML = "<strong>Data</strong> — " +
+    META.sources.map((s) => META.attribution[s] || s).join(" · ");
+  try {
+    $("built-at").textContent = "Built " + new Date(META.generated_at).toLocaleString();
+  } catch (e) {
+    $("built-at").textContent = "Built " + META.generated_at;
+  }
+
+  // ------------------------------------------------------------------
+  // History chart (canvas, no external libraries)
+  // ------------------------------------------------------------------
+  const canvas = $("chart");
+  const ctx = canvas.getContext("2d");
+  const tooltip = $("chart-tip");
+  let activeRange = "365";
+  let visible = DATA.slice(-365);
+  let hoverIdx = -1;
+  let geom = null;
+
+  function formatAxisDate(d) {
+    const dt = parseDate(d);
+    if (activeRange === "all" || activeRange === "730") {
+      return dt.toLocaleDateString("en-US", { timeZone: "UTC", month: "short", year: "numeric" });
+    }
+    return dt.toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
+  }
+
+  function setChartSub() {
+    if (!visible.length) return;
+    $("chart-sub").textContent =
+      fmtDateLong(visible[0].d) + " – " + fmtDateLong(visible[visible.length - 1].d) +
+      " · " + visible.length.toLocaleString() + " days · shaded zones are the DCA bands";
+  }
+
+  function resizeAndDraw() {
+    const box = $("chart-box");
+    const rect = box.getBoundingClientRect();
+    const W = Math.max(280, Math.floor(rect.width));
+    const H = Math.max(240, Math.floor(rect.height || 360));
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    canvas.style.width = W + "px";
+    canvas.style.height = H + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawChart();
+  }
+
+  function drawChart() {
+    const box = $("chart-box").getBoundingClientRect();
+    const W = Math.max(280, Math.floor(box.width));
+    const H = Math.max(240, Math.floor(box.height || 360));
+    const m = { l: 40, r: 12, t: 12, b: 28 };
+    const x0 = m.l, x1 = W - m.r, y0 = m.t, y1 = H - m.b;
+    const plotW = x1 - x0, plotH = y1 - y0;
+    const n = visible.length;
+    if (!n) return;
+
+    const y = (v) => y1 - (Math.max(0, Math.min(100, Number(v))) / 100) * plotH;
+    const x = (i) => (n <= 1 ? x0 : x0 + (i / (n - 1)) * plotW);
+
+    ctx.clearRect(0, 0, W, H);
+
+    // bands
+    for (const b of META.bands) {
+      const yt = y(b.hi), yb = y(b.lo);
+      ctx.fillStyle = hexA(b.color, 0.09);
+      ctx.fillRect(x0, yt, plotW, yb - yt);
+    }
+
+    // horizontal grid + y labels
+    ctx.font = "11px " + FONT;
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "right";
+    ctx.lineWidth = 1;
+    for (const tick of [0, 20, 40, 60, 80, 100]) {
+      const yy = Math.round(y(tick)) + 0.5;
+      ctx.strokeStyle = "rgba(148,163,184,0.15)";
+      ctx.beginPath();
+      ctx.moveTo(x0, yy);
+      ctx.lineTo(x1, yy);
+      ctx.stroke();
+      ctx.fillStyle = "#7c8da6";
+      ctx.fillText(String(tick), x0 - 8, yy);
+    }
+
+    // x ticks
+    const maxTicks = W < 520 ? 3 : 6;
+    const tickCount = Math.max(2, Math.min(maxTicks, n));
+    const seen = new Set();
+    for (let k = 0; k < tickCount; k++) {
+      const idx = Math.round((k * (n - 1)) / Math.max(1, tickCount - 1));
+      if (seen.has(idx)) continue;
+      seen.add(idx);
+      const xx = Math.round(x(idx)) + 0.5;
+      ctx.strokeStyle = "rgba(148,163,184,0.10)";
+      ctx.beginPath();
+      ctx.moveTo(xx, y0);
+      ctx.lineTo(xx, y1);
+      ctx.stroke();
+      ctx.fillStyle = "#7c8da6";
+      ctx.textBaseline = "top";
+      ctx.textAlign = k === 0 ? "left" : (k === tickCount - 1 ? "right" : "center");
+      ctx.fillText(formatAxisDate(visible[idx].d), xx, y1 + 8);
+    }
+
+    // line
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const xx = x(i), yy = y(visible[i].i);
+      if (i === 0) ctx.moveTo(xx, yy);
+      else ctx.lineTo(xx, yy);
+    }
+    ctx.strokeStyle = "#f8fafc";
+    ctx.lineWidth = n > 2000 ? 1.4 : 1.8;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.shadowColor = "rgba(248,250,252,0.28)";
+    ctx.shadowBlur = 6;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // latest dot
+    const last = visible[n - 1];
+    const lb = bandFor(last.i);
+    const lx = x(n - 1), ly = y(last.i);
+    ctx.beginPath();
+    ctx.arc(lx, ly, 4.2, 0, Math.PI * 2);
+    ctx.fillStyle = lb.color;
+    ctx.fill();
+    ctx.strokeStyle = "#0b1424";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // hover marker
+    if (hoverIdx >= 0 && hoverIdx < n) {
+      const hr = visible[hoverIdx];
+      const hx = x(hoverIdx), hy = y(hr.i);
+      ctx.strokeStyle = "rgba(226,232,240,0.35)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(Math.round(hx) + 0.5, y0);
+      ctx.lineTo(Math.round(hx) + 0.5, y1);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(hx, hy, 4.2, 0, Math.PI * 2);
+      ctx.fillStyle = "#f8fafc";
+      ctx.fill();
+      ctx.strokeStyle = bandFor(hr.i).color;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    geom = { x0: x0, x1: x1, y0: y0, y1: y1, W: W, H: H, n: n };
+  }
+
+  function setRange(range) {
+    activeRange = range;
+    if (range === "all") visible = DATA.slice();
+    else visible = DATA.slice(-Number(range));
+    hoverIdx = -1;
+    tooltip.hidden = true;
+    document.querySelectorAll("#range-btns button").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.range === range);
+    });
+    setChartSub();
+    resizeAndDraw();
+  }
+
+  function renderTooltip() {
+    const r = visible[hoverIdx];
+    if (!r) return;
+    const b = bandFor(r.i);
+    tooltip.innerHTML =
+      '<div class="tip-date">' + fmtDateLong(r.d) + "</div>" +
+      '<div class="tip-row"><span class="tip-dot" style="background:' + b.color + '"></span><strong>' +
+      Number(r.i).toFixed(2) + '</strong><span class="tip-band">' + b.label + "</span></div>" +
+      '<div class="tip-grid">' +
+        "<span>Price</span><span>" + fmtUsd(r.p) + "</span>" +
+        "<span>Puell Multiple</span><span>" + Number(r.pu).toFixed(3) + " → RF " + Number(r.pr).toFixed(2) + "</span>" +
+        "<span>NUPL</span><span>" + Number(r.nu).toFixed(3) + " → RF " + Number(r.nr).toFixed(2) + "</span>" +
+        "<span>MVRV</span><span>" + Number(r.mv).toFixed(3) + " → RF " + Number(r.mr).toFixed(2) + "</span>" +
+        "<span>DCA factor</span><span>" + fmtDca(r.f) + "</span>" +
+      "</div>";
+    tooltip.hidden = false;
+  }
+
+  function positionTooltip(clientX, clientY) {
+    const box = $("chart-box").getBoundingClientRect();
+    const cx = clientX - box.left;
+    const cy = clientY - box.top;
+    const tw = tooltip.offsetWidth, th = tooltip.offsetHeight;
+    let left = cx + 14;
+    if (left + tw > box.width - 4) left = cx - tw - 14;
+    left = Math.max(4, left);
+    let top = cy - th / 2;
+    top = Math.max(4, Math.min(box.height - th - 4, top));
+    tooltip.style.left = left + "px";
+    tooltip.style.top = top + "px";
+  }
+
+  function onPointerMove(ev) {
+    if (!geom) return;
+    const rect = canvas.getBoundingClientRect();
+    const mx = ev.clientX - rect.left;
+    const n = geom.n;
+    if (mx < geom.x0 - 10 || mx > geom.x1 + 10) {
+      if (hoverIdx !== -1) {
+        hoverIdx = -1;
+        tooltip.hidden = true;
+        drawChart();
+      }
+      return;
+    }
+    const t = Math.max(0, Math.min(1, (mx - geom.x0) / Math.max(1, geom.x1 - geom.x0)));
+    const idx = Math.max(0, Math.min(n - 1, Math.round(t * (n - 1))));
+    if (idx !== hoverIdx) {
+      hoverIdx = idx;
+      drawChart();
+      renderTooltip();
+    }
+    positionTooltip(ev.clientX, ev.clientY);
+  }
+
+  function onPointerLeave() {
+    if (hoverIdx !== -1) {
+      hoverIdx = -1;
+      tooltip.hidden = true;
+      drawChart();
+    }
+  }
+
+  canvas.addEventListener("pointermove", onPointerMove);
+  canvas.addEventListener("pointerdown", onPointerMove);
+  canvas.addEventListener("pointerleave", onPointerLeave);
+  canvas.addEventListener("pointercancel", onPointerLeave);
+
+  document.querySelectorAll("#range-btns button").forEach((btn) => {
+    btn.addEventListener("click", () => setRange(btn.dataset.range));
+  });
+
+  setChartSub();
+  resizeAndDraw();
+
+  if (window.ResizeObserver) {
+    let raf = null;
+    new ResizeObserver(() => {
+      if (raf) cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        raf = null;
+        resizeAndDraw();
+      });
+    }).observe($("chart-box"));
+  }
+  window.addEventListener("resize", () => {
+    resizeAndDraw();
+  });
+})();
+</script>
+</body>
+</html>
