@@ -186,6 +186,66 @@
   .sig-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
   .playbook td { white-space: normal; }
 
+  /* Research: backtest + DCA simulator */
+  .research-card { margin-top: 16px; }
+  .backtest tr.current td { background: rgba(94, 234, 212, 0.08); }
+  .backtest tr.current td:first-child { box-shadow: inset 2px 0 0 var(--accent); }
+  .backtest tr.baseline td { border-top: 1px solid var(--line-strong); color: var(--muted); background: rgba(148, 163, 184, 0.03); }
+  .band-cell { white-space: normal; min-width: 175px; line-height: 1.3; }
+  .risk-inline.pos, .risk-inline.neg { color: inherit; }
+  .pos { color: #86efac; }
+  .neg { color: #fca5a5; }
+  .muted { color: var(--muted-2); }
+  .backtest td, .sim-table td { padding-top: 8px; padding-bottom: 8px; }
+  .fineprint {
+    color: var(--muted-2); font-size: 11.5px; line-height: 1.6;
+    margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line);
+  }
+  .fineprint strong { color: var(--muted); font-weight: 650; }
+  .sim-controls {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    gap: 10px 18px; flex-wrap: wrap; margin: 2px 0 14px;
+  }
+  .sim-field {
+    display: flex; flex-direction: column; gap: 5px;
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--muted-2);
+  }
+  .input-wrap {
+    display: inline-flex; align-items: center; gap: 3px;
+    background: rgba(2, 6, 23, 0.45); border: 1px solid var(--line-strong);
+    border-radius: 10px; padding: 0 10px; color: var(--muted);
+    font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none;
+  }
+  .input-wrap:focus-within { border-color: rgba(94, 234, 212, 0.5); box-shadow: 0 0 0 3px rgba(94, 234, 212, 0.1); }
+  .input-wrap input {
+    appearance: textfield; -moz-appearance: textfield;
+    background: transparent; border: 0; outline: 0; color: var(--white);
+    font: inherit; font-weight: 650; padding: 8px 0; width: 96px;
+  }
+  .input-wrap input::-webkit-outer-spin-button,
+  .input-wrap input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .sim-window { color: var(--muted); font-size: 12px; margin-left: auto; text-align: right; }
+  .sim-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .sim-kpi {
+    background: rgba(2, 6, 23, 0.24); border: 1px solid rgba(148, 163, 184, 0.1);
+    border-radius: 12px; padding: 11px 12px; min-width: 0;
+  }
+  .sim-kpi-label {
+    display: block; font-size: 10.5px; color: var(--muted-2); text-transform: uppercase;
+    letter-spacing: 0.06em; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .sim-kpi-val {
+    display: block; margin-top: 4px; font-size: 21px; font-weight: 720;
+    letter-spacing: -0.025em; line-height: 1.2; font-variant-numeric: tabular-nums;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .sim-kpi-note {
+    display: block; margin-top: 4px; color: var(--muted); font-size: 11.5px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .sim-table td.sim-strategy { white-space: normal; min-width: 170px; line-height: 1.3; }
+
   /* Footer */
   .foot { color: var(--muted-2); font-size: 11.5px; line-height: 1.65; margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line); }
   .foot code { color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
@@ -195,6 +255,7 @@
   @media (max-width: 940px) {
     .hero { grid-template-columns: 1fr; }
     .lower { grid-template-columns: 1fr; }
+    .sim-kpis { grid-template-columns: 1fr 1fr; }
   }
   @media (max-width: 560px) {
     .wrap { padding: 18px 13px 32px; }
@@ -207,6 +268,10 @@
     .chart-box { height: 300px; }
     .score-foot { grid-template-columns: 1fr 1fr; }
     .score-foot .mini:last-child { grid-column: 1 / -1; }
+    .sim-window { margin-left: 0; text-align: left; }
+    .sim-kpi-val { font-size: 18px; }
+    .sim-kpi-label { white-space: normal; line-height: 1.35; min-height: 28px; }
+    .sim-kpi-note { white-space: normal; line-height: 1.35; }
   }
 </style>
 </head>
@@ -308,6 +373,64 @@
     </div>
   </section>
 
+  <section class="card research-card" id="backtest-card">
+    <div class="chart-head">
+      <div>
+        <span class="eyebrow">Signal backtest</span>
+        <div class="chart-sub" id="backtest-sub">—</div>
+      </div>
+      <div class="range-btns" id="backtest-horizons">
+        <button type="button" data-horizon="30">30D</button>
+        <button type="button" data-horizon="90" class="active">90D</button>
+        <button type="button" data-horizon="180">180D</button>
+        <button type="button" data-horizon="365">365D</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="backtest" id="backtest-table"></table>
+    </div>
+    <div class="fineprint">
+      Forward BTC returns are price-only, measured from each day's close to the close <em>N</em> days later.
+      Worst drawdown is the largest decline from the starting day's price at any point inside the window.
+      “All days” is the baseline across every starting day; sample counts differ by horizon because recent
+      readings do not yet have a full forward window. Highlighted row = today's band.
+      Past performance does not guarantee future results.
+    </div>
+  </section>
+
+  <section class="card research-card" id="sim-card">
+    <div class="chart-head">
+      <div>
+        <span class="eyebrow">DCA simulator</span>
+        <div class="chart-sub" id="sim-sub">Flat weekly DCA vs. scaling each weekly buy by that day's DCA factor</div>
+      </div>
+      <div class="range-btns" id="sim-ranges">
+        <button type="button" data-sim-range="365">1Y</button>
+        <button type="button" data-sim-range="730">2Y</button>
+        <button type="button" data-sim-range="1460">4Y</button>
+        <button type="button" data-sim-range="all" class="active">All</button>
+      </div>
+    </div>
+    <div class="sim-controls">
+      <label class="sim-field" for="sim-amount">Normal weekly DCA
+        <span class="input-wrap">$<input id="sim-amount" type="number" min="1" step="10" value="100" inputmode="decimal" aria-label="Normal weekly DCA amount in US dollars"></span>
+      </label>
+      <div class="sim-window" id="sim-window">—</div>
+    </div>
+    <div class="sim-kpis" id="sim-kpis"></div>
+    <div class="table-wrap">
+      <table class="sim-table" id="sim-table"></table>
+    </div>
+    <div class="fineprint">
+      <strong>How it works:</strong> every 7 days from the start of the selected window, Flat DCA buys the full
+      weekly amount at that day's close. Factor DCA multiplies that amount by the day's DCA factor — positive
+      factors buy that multiple, 0 skips the week, negative factors sell that fraction of the weekly amount from
+      holdings (capped at what's held). Sells are treated as cash proceeds and are not reinvested. Cost basis is
+      net invested divided by BTC held; return on buys is total profit divided by total cash spent buying. Final
+      holdings are valued at the latest daily close. No fees, slippage or taxes. Not financial advice.
+    </div>
+  </section>
+
   <footer class="foot">
     <div>
       <strong>Method</strong> — Each metric is mapped to a 0–100 risk factor with the piecewise
@@ -367,16 +490,16 @@ const META = __META_JSON__;
 
   function dcaAction(f) {
     const n = Number(f);
-    if (n > 0) return "Deploy " + n + "× your normal DCA buy size.";
-    if (n < 0) return "Trim / sell " + Math.abs(n) + "× your normal DCA size.";
-    return "Neutral: keep regular DCA only (factor 0).";
+    if (n > 0) return "Buy " + n + "× your normal weekly DCA amount.";
+    if (n < 0) return "Sell / trim " + Math.abs(n) + "× your normal weekly DCA amount.";
+    return "Neutral: skip this week's buy — no buy or sell (factor 0).";
   }
 
   function dcaDescription(f) {
     const n = Number(f);
-    if (n > 0) return "Deploy " + n + "× normal DCA amount";
-    if (n < 0) return "Trim / sell " + Math.abs(n) + "× normal DCA amount";
-    return "Neutral — regular DCA only";
+    if (n > 0) return "Buy " + n + "× normal DCA amount";
+    if (n < 0) return "Sell / trim " + Math.abs(n) + "× normal DCA amount";
+    return "Neutral — no buy or sell";
   }
 
   const latest = DATA[DATA.length - 1];
@@ -505,6 +628,302 @@ const META = __META_JSON__;
       );
     }).join("") +
     "</tbody>";
+
+  // ------------------------------------------------------------------
+  // Signal backtest: forward BTC returns by band
+  // ------------------------------------------------------------------
+  const HORIZONS = [30, 90, 180, 365];
+  let activeHorizon = 90;
+
+  function median(values) {
+    if (!values.length) return null;
+    const sorted = values.slice().sort((a, b) => a - b);
+    const mid = Math.floor(sorted.length / 2);
+    return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  }
+
+  function summarize(values, drawdowns) {
+    if (!values.length) return null;
+    let sum = 0, wins = 0, worst = 0;
+    for (let i = 0; i < values.length; i++) {
+      sum += values[i];
+      if (values[i] > 0) wins++;
+      if (drawdowns[i] < worst) worst = drawdowns[i];
+    }
+    return {
+      n: values.length,
+      avg: sum / values.length,
+      median: median(values),
+      win: wins / values.length,
+      worstDD: worst
+    };
+  }
+
+  function computeBacktest() {
+    const out = {};
+    for (const h of HORIZONS) {
+      const groups = {};
+      for (const b of META.bands) groups[b.range_label] = { rets: [], dds: [] };
+      const base = { rets: [], dds: [] };
+      for (let t = 0; t + h < DATA.length; t++) {
+        const entry = DATA[t];
+        const ret = DATA[t + h].p / entry.p - 1;
+        let low = entry.p;
+        for (let k = t + 1; k <= t + h; k++) {
+          if (DATA[k].p < low) low = DATA[k].p;
+        }
+        const dd = low / entry.p - 1;
+        const g = groups[bandFor(entry.i).range_label];
+        g.rets.push(ret);
+        g.dds.push(dd);
+        base.rets.push(ret);
+        base.dds.push(dd);
+      }
+      const rows = {};
+      for (const b of META.bands) {
+        const g = groups[b.range_label];
+        rows[b.range_label] = summarize(g.rets, g.dds);
+      }
+      out[h] = { rows: rows, base: summarize(base.rets, base.dds) };
+    }
+    return out;
+  }
+  const BACKTEST = computeBacktest();
+
+  function fmtPct(v, dp) {
+    if (v == null || !isFinite(v)) return "—";
+    const p = v * 100;
+    const digits = dp == null ? 1 : dp;
+    return (p > 0 ? "+" : "") + p.toFixed(digits) + "%";
+  }
+
+  function fmtRate(v) {
+    if (v == null || !isFinite(v)) return "—";
+    return (v * 100).toFixed(1) + "%";
+  }
+
+  function pctClass(v) {
+    if (v == null || !isFinite(v)) return "muted";
+    return v > 0 ? "pos" : v < 0 ? "neg" : "";
+  }
+
+  function renderBacktest() {
+    const h = activeHorizon;
+    const block = BACKTEST[h];
+    const currentRange = bandFor(latest.i).range_label;
+    $("backtest-sub").textContent =
+      "BTC forward return from each day's close · " + h + "-day horizon · " +
+      fmtDateLong(DATA[0].d) + " – " + fmtDateLong(latest.d) + " · " +
+      block.base.n.toLocaleString() + " starting days";
+    const bandRows = META.bands.map((b) => {
+      const s = block.rows[b.range_label];
+      const current = b.range_label === currentRange;
+      return (
+        '<tr class="' + (current ? "current" : "") + '">' +
+          '<td class="band-cell"><span class="swatch" style="background:' + b.color + '"></span>' + b.range_label +
+            '<span class="risk-inline">' + b.label + "</span></td>" +
+          '<td class="num">' + (s ? s.n.toLocaleString() : "—") + "</td>" +
+          '<td class="num ' + (s ? pctClass(s.avg) : "muted") + '">' + (s ? fmtPct(s.avg) : "—") + "</td>" +
+          '<td class="num ' + (s ? pctClass(s.median) : "muted") + '"><strong>' + (s ? fmtPct(s.median) : "—") + "</strong></td>" +
+          '<td class="num">' + (s ? fmtRate(s.win) : "—") + "</td>" +
+          '<td class="num ' + (s ? "neg" : "muted") + '">' + (s ? fmtPct(s.worstDD) : "—") + "</td>" +
+        "</tr>"
+      );
+    }).join("");
+    const s = block.base;
+    const baseRow =
+      '<tr class="baseline">' +
+        '<td class="band-cell"><span class="swatch" style="background:#94a3b8"></span>All days<span class="risk-inline">Baseline</span></td>' +
+        '<td class="num">' + s.n.toLocaleString() + "</td>" +
+        '<td class="num ' + pctClass(s.avg) + '">' + fmtPct(s.avg) + "</td>" +
+        '<td class="num ' + pctClass(s.median) + '"><strong>' + fmtPct(s.median) + "</strong></td>" +
+        '<td class="num">' + fmtRate(s.win) + "</td>" +
+        '<td class="num neg">' + fmtPct(s.worstDD) + "</td>" +
+      "</tr>";
+    $("backtest-table").innerHTML =
+      "<thead><tr><th>Band</th><th class=\"num\">Days</th><th class=\"num\">Avg return</th><th class=\"num\">Median</th><th class=\"num\">Win rate</th><th class=\"num\">Worst drawdown</th></tr></thead>" +
+      "<tbody>" + bandRows + baseRow + "</tbody>";
+  }
+
+  document.querySelectorAll("#backtest-horizons button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeHorizon = Number(btn.dataset.horizon);
+      document.querySelectorAll("#backtest-horizons button").forEach((b) => {
+        b.classList.toggle("active", b === btn);
+      });
+      renderBacktest();
+    });
+  });
+  renderBacktest();
+
+  // ------------------------------------------------------------------
+  // DCA simulator: flat weekly DCA vs DCA-factor strategy
+  // ------------------------------------------------------------------
+  let simRange = "all";
+  let simAmount = 100;
+
+  function runSimulation(amount, rangeKey) {
+    const days = rangeKey === "all" ? null : Number(rangeKey);
+    const startIdx = days == null ? 0 : Math.max(0, DATA.length - days);
+    const buyIdxs = [];
+    for (let i = startIdx; i < DATA.length; i += 7) buyIdxs.push(i);
+
+    const flat = { btc: 0, bought: 0, sold: 0, buys: 0, sells: 0, skips: 0 };
+    const factor = { btc: 0, bought: 0, sold: 0, buys: 0, sells: 0, skips: 0, capped: 0 };
+
+    for (const i of buyIdxs) {
+      const row = DATA[i];
+      const price = Number(row.p);
+      const factorValue = Number(row.f);
+
+      flat.btc += amount / price;
+      flat.bought += amount;
+      flat.buys++;
+
+      if (factorValue > 0) {
+        const spend = factorValue * amount;
+        factor.btc += spend / price;
+        factor.bought += spend;
+        factor.buys++;
+      } else if (factorValue < 0) {
+        const want = Math.abs(factorValue) * amount;
+        const held = factor.btc * price;
+        const sell = Math.min(held, want);
+        factor.btc -= sell / price;
+        factor.sold += sell;
+        factor.sells++;
+        if (sell < want - 1e-9) factor.capped++;
+      } else {
+        factor.skips++;
+      }
+    }
+
+    const priceNow = Number(latest.p);
+    const finalize = (s) => {
+      const value = s.btc * priceNow;
+      const net = s.bought - s.sold;
+      const profit = value + s.sold - s.bought;
+      return {
+        btc: s.btc,
+        bought: s.bought,
+        sold: s.sold,
+        net: net,
+        value: value,
+        costBasis: s.btc > 1e-12 ? net / s.btc : null,
+        profit: profit,
+        ret: s.bought > 0 ? profit / s.bought : null,
+        buys: s.buys,
+        sells: s.sells,
+        skips: s.skips,
+        capped: s.capped || 0
+      };
+    };
+
+    return {
+      amount: amount,
+      weeks: buyIdxs.length,
+      first: DATA[buyIdxs[0]].d,
+      last: DATA[buyIdxs[buyIdxs.length - 1]].d,
+      flat: finalize(flat),
+      factor: finalize(factor)
+    };
+  }
+
+  function fmtUsdSmart(v, signed) {
+    if (v == null || !isFinite(v)) return "—";
+    const abs = Math.abs(v);
+    const dp = abs >= 1000 ? 0 : 2;
+    const body = abs.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp });
+    if (v < 0) return "-$" + body;
+    return (signed && v > 0 ? "+$" : "$") + body;
+  }
+
+  function fmtBtc(v) {
+    if (v == null || !isFinite(v)) return "—";
+    const abs = Math.abs(v);
+    const dp = abs >= 100 ? 2 : abs >= 1 ? 3 : 4;
+    return v.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp }) + " BTC";
+  }
+
+  function fmtReturn(v) {
+    if (v == null || !isFinite(v)) return "—";
+    const p = v * 100;
+    const dp = Math.abs(p) >= 1000 ? 0 : 1;
+    return (p > 0 ? "+" : "") + p.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp }) + "%";
+  }
+
+  function renderSimulator() {
+    const amount = Math.max(1, Number(simAmount) || 100);
+    const res = runSimulation(amount, simRange);
+    const f = res.factor;
+    const fl = res.flat;
+
+    $("sim-window").textContent =
+      "Window " + fmtDateLong(res.first) + " – " + fmtDateLong(res.last) +
+      " · " + res.weeks.toLocaleString() + " weekly buy dates · latest close " + fmtUsd(latest.p);
+
+    const kpis = [
+      { label: "Value today · factor", val: fmtUsdSmart(f.value), note: "Flat DCA: " + fmtUsdSmart(fl.value), cls: "" },
+      { label: "BTC stack · factor", val: fmtBtc(f.btc), note: "Flat DCA: " + fmtBtc(fl.btc), cls: "" },
+      { label: "Cost basis · factor", val: fmtUsdSmart(f.costBasis), note: "Flat DCA: " + fmtUsdSmart(fl.costBasis), cls: "" },
+      { label: "Return on buys · factor", val: fmtReturn(f.ret), note: "Flat DCA: " + fmtReturn(fl.ret), cls: pctClass(f.ret) }
+    ];
+    $("sim-kpis").innerHTML = kpis.map((k) =>
+      '<div class="sim-kpi">' +
+        '<span class="sim-kpi-label">' + k.label + "</span>" +
+        '<span class="sim-kpi-val ' + k.cls + '">' + k.val + "</span>" +
+        '<span class="sim-kpi-note">' + k.note + "</span>" +
+      "</div>"
+    ).join("");
+
+    const row = (name, sub, s) =>
+      "<tr>" +
+        '<td class="sim-strategy"><strong>' + name + '</strong><span class="risk-inline">' + sub + "</span></td>" +
+        '<td class="num">' + fmtUsdSmart(s.bought) + "</td>" +
+        '<td class="num">' + fmtUsdSmart(s.sold) + "</td>" +
+        '<td class="num">' + fmtUsdSmart(s.net) + "</td>" +
+        '<td class="num">' + fmtBtc(s.btc) + "</td>" +
+        '<td class="num"><strong>' + fmtUsdSmart(s.value) + "</strong></td>" +
+        '<td class="num">' + fmtUsdSmart(s.costBasis) + "</td>" +
+        '<td class="num ' + pctClass(s.profit) + '">' + fmtUsdSmart(s.profit, true) + "</td>" +
+        '<td class="num ' + pctClass(s.ret) + '"><strong>' + fmtReturn(s.ret) + "</strong></td>" +
+      "</tr>";
+
+    const flatSub = fl.buys.toLocaleString() + " buys · no sells";
+    const factorSub =
+      f.buys.toLocaleString() + " buys · " + f.sells.toLocaleString() + " sells · " +
+      f.skips.toLocaleString() + " skipped" + (f.capped ? " · " + f.capped + " sell(s) capped" : "");
+
+    $("sim-table").innerHTML =
+      "<thead><tr><th>Strategy</th><th class=\"num\">Bought</th><th class=\"num\">Sold</th><th class=\"num\">Net invested</th>" +
+      "<th class=\"num\">BTC stack</th><th class=\"num\">Value today</th><th class=\"num\">Cost basis</th>" +
+      "<th class=\"num\">Profit</th><th class=\"num\">Return on buys</th></tr></thead>" +
+      "<tbody>" + row("Flat DCA", flatSub, fl) + row("DCA Factor", factorSub, f) + "</tbody>";
+  }
+
+  const simAmountInput = $("sim-amount");
+  simAmountInput.addEventListener("input", () => {
+    const v = Number(simAmountInput.value);
+    if (!isFinite(v) || v <= 0) return;
+    simAmount = Math.min(1e9, v);
+    renderSimulator();
+  });
+  simAmountInput.addEventListener("change", () => {
+    const v = Number(simAmountInput.value);
+    simAmount = isFinite(v) && v > 0 ? Math.min(1e9, v) : 100;
+    simAmountInput.value = String(simAmount);
+    renderSimulator();
+  });
+  document.querySelectorAll("#sim-ranges button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      simRange = btn.dataset.simRange;
+      document.querySelectorAll("#sim-ranges button").forEach((b) => {
+        b.classList.toggle("active", b === btn);
+      });
+      renderSimulator();
+    });
+  });
+  renderSimulator();
 
   // Footer
   $("sources-note").innerHTML = "<strong>Data</strong> — " +

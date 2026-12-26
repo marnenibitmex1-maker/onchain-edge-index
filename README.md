@@ -29,18 +29,18 @@ open dashboard.html                # open the self-contained dashboard
 
 No Python packages are needed (standard library only, Python 3.9+).
 
-Reading from the first run (2026-12-26, the newest day is intraday and gets revised
+Reading from the latest run (2026-12-26, the newest day is intraday and gets revised
 until UTC close — run `python3 onchain_edge.py status` for the current value):
 
 | Field | Value |
 |---|---|
-| Index | **19.02** |
+| Index | **19.09** |
 | Band | Very good time to buy (Low risk) |
 | DCA factor | **+1.5** |
-| BTC daily close | $49,205.82 |
-| Puell Multiple → RF | 0.604 → 13.477 |
-| NUPL → RF | -0.006 → 29.688 |
-| MVRV → RF | 0.994 → 13.888 |
+| BTC daily close | $49,027.25 |
+| Puell Multiple → RF | 0.619 → 13.956 |
+| NUPL → RF | -0.009 → 29.484 |
+| MVRV → RF | 0.991 → 13.816 |
 
 ## Reverse-engineered methodology
 
@@ -177,11 +177,50 @@ loads it, running `update` daily at the given local time (default 07:15; if the 
 asleep, launchd runs it on the next wake). To run once manually, use the `update`
 command above. The installed job logs to `logs/update.log` and `logs/update.err.log`.
 
+## Backtest and DCA simulator
+
+Both panels are computed in the browser from the embedded daily history, so they update
+automatically whenever `onchain_edge.py update` (or the GitHub Actions workflow) fetches
+new data.
+
+### Signal backtest
+
+For every history day, the dashboard measures the forward BTC price return from that
+day's close to the close 30, 90, 180 and 365 days later, and groups the results by the
+band of that day's index (the same buckets as the DCA playbook). For each band and
+horizon it shows:
+
+- **Days** — number of starting days with a full forward window
+- **Avg return** and **Median** — mean and median forward price return
+- **Win rate** — share of starting days with a positive forward return
+- **Worst drawdown** — largest decline from the starting day's price at any point inside
+  the forward window (intra-window low ÷ entry price − 1)
+
+An **All days** baseline row shows the same stats across every starting day. Returns are
+price-only (no fees, slippage or taxes). Recent readings are excluded from a horizon
+until that many days have elapsed.
+
+### DCA simulator
+
+Compares two weekly strategies over a selected window (1Y, 2Y, 4Y or All) for a chosen
+normal weekly amount (default $100):
+
+- **Flat DCA** buys the full amount every 7 days at that day's daily close.
+- **DCA Factor** treats the published DCA factor as a signed multiplier on the weekly
+  amount: positive factors buy `factor × amount`, `0` skips that week, and negative
+  factors sell `|factor| × amount` from holdings (capped at what is held).
+
+Sells are tracked as cash proceeds and not reinvested. The simulator reports, for both
+strategies: total bought, total sold, net invested, final BTC stack, value at the latest
+daily close, net cost basis (net invested ÷ BTC held), profit (value + sold − bought) and
+return on buys (profit ÷ total cash spent buying). The same signed-multiplier reading is
+used in the dashboard's DCA action text.
+
 ## Dashboard notes
 
 - Open `dashboard.html` directly (double-click / `open`); no server or internet needed.
 - Shows the latest score gauge, signal band, DCA factor, BTC price, 30-day change,
-  component bars, interactive 90D/1Y/2Y/All chart with hover details, DCA playbook and
-  last 12 readings.
+  component bars, interactive 90D/1Y/2Y/All chart with hover details, DCA playbook,
+  last 12 readings, signal backtest, and DCA simulator.
 - Footer carries the required data attributions (Bitview and/or Explore21 CC BY 4.0).
 - Re-running `update` regenerates the file with the latest embedded data.
