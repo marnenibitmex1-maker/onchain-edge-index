@@ -140,6 +140,9 @@
   .chart-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
   .chart-head .eyebrow { margin-bottom: 3px; }
   .chart-sub { color: var(--muted); font-size: 12px; }
+  .chart-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; color: var(--muted); font-size: 11.5px; }
+  .chart-legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .chart-legend i { display: inline-block; width: 16px; height: 3px; border-radius: 2px; flex: none; }
   .range-btns { display: inline-flex; gap: 3px; background: rgba(2, 6, 23, 0.4); border: 1px solid var(--line); padding: 3px; border-radius: 10px; }
   .range-btns button {
     appearance: none; background: transparent; color: var(--muted); border: 0;
@@ -344,6 +347,10 @@
       <div>
         <span class="eyebrow">Index history</span>
         <div class="chart-sub" id="chart-sub">Shaded zones are the DCA bands · hover for daily values</div>
+        <div class="chart-legend">
+          <span><i style="background:#f8fafc"></i>Onchain Edge Index (left axis)</span>
+          <span><i style="background:#fbbf24"></i>BTC price (right axis, log scale)</span>
+        </div>
       </div>
       <div class="range-btns" id="range-btns">
         <button type="button" data-range="90">90D</button>
@@ -353,7 +360,7 @@
       </div>
     </div>
     <div class="chart-box" id="chart-box">
-      <canvas id="chart" aria-label="Onchain Edge Index history"></canvas>
+      <canvas id="chart" aria-label="Onchain Edge Index and BTC price history"></canvas>
       <div class="chart-tip" id="chart-tip" hidden></div>
     </div>
   </section>
@@ -953,6 +960,54 @@ const META = __META_JSON__;
     return dt.toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
   }
 
+  function fmtPriceShort(v) {
+    if (v >= 1000) {
+      const k = v / 1000;
+      const s = Math.abs(k - Math.round(k)) < 1e-9 ? String(Math.round(k)) : String(Math.round(k * 100) / 100);
+      return "$" + s + "K";
+    }
+    if (v >= 1) {
+      const s = Math.abs(v - Math.round(v)) < 1e-9 ? String(Math.round(v)) : String(Math.round(v * 100) / 100);
+      return "$" + s;
+    }
+    return "$" + v.toFixed(3).replace(/0+$/, "").replace(/\.$/, "");
+  }
+
+  function logPriceTicks(lo, hi, py) {
+    // Nice labels for a log price axis: 1-2-5 per decade when there is room,
+    // finer steps (1.5, 2.5, 3, 4, 6, 8...) when a narrow range needs them.
+    const base = [
+      { m: 1, p: 0 }, { m: 5, p: 1 }, { m: 2, p: 2 }
+    ];
+    const fine = [
+      { m: 1, p: 0 }, { m: 5, p: 1 }, { m: 2, p: 2 }, { m: 2.5, p: 3 }, { m: 1.5, p: 4 },
+      { m: 4, p: 5 }, { m: 3, p: 6 }, { m: 6, p: 7 }, { m: 1.25, p: 8 }, { m: 8, p: 9 }
+    ];
+    const decLo = Math.floor(Math.log10(lo)) - 1;
+    const decHi = Math.ceil(Math.log10(hi)) + 1;
+    const pick = (defs) => {
+      const cands = [];
+      for (let d = decLo; d <= decHi; d++) {
+        for (const def of defs) {
+          const v = def.m * Math.pow(10, d);
+          if (v >= lo && v <= hi) cands.push({ v: v, p: def.p });
+        }
+      }
+      cands.sort((a, b) => a.p - b.p || a.v - b.v);
+      const chosen = [];
+      for (const c of cands) {
+        if (chosen.length >= 7) break;
+        const cy = py(c.v);
+        if (chosen.every((k) => Math.abs(k.y - cy) >= 30)) chosen.push({ v: c.v, y: cy });
+      }
+      chosen.sort((a, b) => a.v - b.v);
+      return chosen;
+    };
+    let ticks = pick(base);
+    if (ticks.length < 3) ticks = pick(fine);
+    return ticks;
+  }
+
   function setChartSub() {
     if (!visible.length) return;
     $("chart-sub").textContent =
@@ -978,7 +1033,7 @@ const META = __META_JSON__;
     const box = $("chart-box").getBoundingClientRect();
     const W = Math.max(280, Math.floor(box.width));
     const H = Math.max(240, Math.floor(box.height || 360));
-    const m = { l: 40, r: 12, t: 12, b: 28 };
+    const m = { l: 40, r: W < 560 ? 46 : 62, t: 12, b: 28 };
     const x0 = m.l, x1 = W - m.r, y0 = m.t, y1 = H - m.b;
     const plotW = x1 - x0, plotH = y1 - y0;
     const n = visible.length;
@@ -986,6 +1041,26 @@ const META = __META_JSON__;
 
     const y = (v) => y1 - (Math.max(0, Math.min(100, Number(v))) / 100) * plotH;
     const x = (i) => (n <= 1 ? x0 : x0 + (i / (n - 1)) * plotW);
+
+    // BTC price domain: log scale on the right axis
+    let pMin = Infinity, pMax = -Infinity;
+    for (let i = 0; i < n; i++) {
+      const p = Number(visible[i].p);
+      if (p > 0 && isFinite(p)) {
+        if (p < pMin) pMin = p;
+        if (p > pMax) pMax = p;
+      }
+    }
+    if (!isFinite(pMin) || pMin <= 0) { pMin = 1; pMax = 100; }
+    let logLo0 = Math.log10(pMin), logHi0 = Math.log10(pMax);
+    if (logHi0 - logLo0 < 0.08) {
+      const mid = (logLo0 + logHi0) / 2;
+      logLo0 = mid - 0.04;
+      logHi0 = mid + 0.04;
+    }
+    const padLog = (logHi0 - logLo0) * 0.07;
+    const pLo = logLo0 - padLog, pHi = logHi0 + padLog;
+    const py = (v) => y1 - ((Math.log10(Math.max(1e-9, Number(v))) - pLo) / (pHi - pLo)) * plotH;
 
     ctx.clearRect(0, 0, W, H);
 
@@ -996,7 +1071,7 @@ const META = __META_JSON__;
       ctx.fillRect(x0, yt, plotW, yb - yt);
     }
 
-    // horizontal grid + y labels
+    // horizontal grid + left y labels (index)
     ctx.font = "11px " + FONT;
     ctx.textBaseline = "middle";
     ctx.textAlign = "right";
@@ -1032,7 +1107,25 @@ const META = __META_JSON__;
       ctx.fillText(formatAxisDate(visible[idx].d), xx, y1 + 8);
     }
 
-    // line
+    // BTC price overlay (amber, right log axis)
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const xx = x(i), yy = py(visible[i].p);
+      if (i === 0) ctx.moveTo(xx, yy);
+      else ctx.lineTo(xx, yy);
+    }
+    ctx.strokeStyle = "#fbbf24";
+    ctx.lineWidth = n > 2000 ? 1.25 : 1.55;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.globalAlpha = 0.95;
+    ctx.shadowColor = "rgba(251,191,36,0.22)";
+    ctx.shadowBlur = 4;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.globalAlpha = 1;
+
+    // index line (white, left axis)
     ctx.beginPath();
     for (let i = 0; i < n; i++) {
       const xx = x(i), yy = y(visible[i].i);
@@ -1048,10 +1141,29 @@ const META = __META_JSON__;
     ctx.stroke();
     ctx.shadowBlur = 0;
 
-    // latest dot
+    // right y labels (BTC price)
+    ctx.font = "10px " + FONT;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "rgba(251, 191, 36, 0.82)";
+    for (const t of logPriceTicks(Math.pow(10, pLo), Math.pow(10, pHi), py)) {
+      ctx.fillText(fmtPriceShort(t.v), x1 + 7, t.y);
+    }
+
+    // latest dots (price then index)
     const last = visible[n - 1];
     const lb = bandFor(last.i);
     const lx = x(n - 1), ly = y(last.i);
+    const lp = Number(last.p);
+    if (isFinite(lp) && lp > 0) {
+      ctx.beginPath();
+      ctx.arc(lx, py(lp), 3.2, 0, Math.PI * 2);
+      ctx.fillStyle = "#fbbf24";
+      ctx.fill();
+      ctx.strokeStyle = "#0b1424";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
     ctx.beginPath();
     ctx.arc(lx, ly, 4.2, 0, Math.PI * 2);
     ctx.fillStyle = lb.color;
@@ -1070,6 +1182,16 @@ const META = __META_JSON__;
       ctx.moveTo(Math.round(hx) + 0.5, y0);
       ctx.lineTo(Math.round(hx) + 0.5, y1);
       ctx.stroke();
+      const hp = Number(hr.p);
+      if (isFinite(hp) && hp > 0) {
+        ctx.beginPath();
+        ctx.arc(hx, py(hp), 3.6, 0, Math.PI * 2);
+        ctx.fillStyle = "#fbbf24";
+        ctx.fill();
+        ctx.strokeStyle = "#0b1424";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
       ctx.beginPath();
       ctx.arc(hx, hy, 4.2, 0, Math.PI * 2);
       ctx.fillStyle = "#f8fafc";

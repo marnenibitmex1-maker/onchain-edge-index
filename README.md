@@ -220,7 +220,8 @@ used in the dashboard's DCA action text.
 
 - Open `dashboard.html` directly (double-click / `open`); no server or internet needed.
 - Shows the latest score gauge, signal band, DCA factor, BTC price, 30-day change,
-  component bars, interactive 90D/1Y/2Y/All chart with hover details, DCA playbook,
+  component bars, interactive 90D/1Y/2Y/All chart with BTC price overlay (amber line,
+  right log axis) and hover details, DCA playbook,
   last 12 readings, signal backtest, and DCA simulator.
 - Footer carries the required data attributions (Bitview and/or Explore21 CC BY 4.0).
 - Re-running `update` regenerates the file with the latest embedded data.
