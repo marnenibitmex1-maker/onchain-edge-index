@@ -27,7 +27,7 @@
     "bitview",
     "sheet"
   ],
-  "generated_at": "2026-12-26T05:05:47Z",
+  "generated_at": "2026-12-26T05:06:28Z",
   "data_start": "2012-06-01",
   "data_end": "2026-12-26",
   "row_count": 5322,
@@ -102,9 +102,9 @@
     "explore21": "Explore21 (https://charts.explore21.com), data CC BY 4.0"
   },
   "live_price": {
-    "price": 49004.38,
+    "price": 48989.25,
     "source": "Coinbase",
-    "fetched_at": "2026-12-26T05:05:47Z"
+    "fetched_at": "2026-12-26T05:06:28Z"
   },
   "update": {
     "fetched": "bitview 2026-12-24..2026-12-26",
