@@ -1,0 +1,64 @@
+name: Update Onchain Edge Index
+
+on:
+  schedule:
+    # 12:15 UTC daily (07:15 EST / 08:15 EDT)
+    - cron: "15 12 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  update-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch new daily data and rebuild dashboard
+        run: python3 onchain_edge.py update
+
+      - name: Commit updated data
+        run: |
+          if git diff --quiet -- data/onchain_edge_daily.csv data/latest.json dashboard.html; then
+            echo "No data changes to commit."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/onchain_edge_daily.csv data/latest.json dashboard.html
+            git commit -m "Update Onchain Edge Index ($(date -u +%Y-%m-%d))"
+            git pull --rebase --autostash origin "${GITHUB_REF_NAME:-main}"
+            git push
+          fi
+
+      - name: Prepare GitHub Pages site
+        run: |
+          mkdir -p _site
+          cp dashboard.html _site/index.html
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
