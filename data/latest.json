@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-27",
-  "index": 20.51,
+  "date": "2026-12-28",
+  "index": 20.76,
   "dca_factor": 0.5,
   "band": {
     "lo": 20,
@@ -11,26 +11,26 @@
     "color": "#84cc16",
     "range_label": "21-30"
   },
-  "btc_price": 49661.07,
+  "btc_price": 48300.7,
   "metrics": {
-    "puell_multiple": 0.721577,
-    "nupl": 0.003766,
-    "mvrv": 1.003781
+    "puell_multiple": 0.798615,
+    "nupl": -0.022203,
+    "mvrv": 0.978279
   },
   "risk_factors": {
-    "puell": 17.386,
-    "nupl": 30.075,
-    "mvrv": 14.076
+    "puell": 19.954,
+    "nupl": 28.767,
+    "mvrv": 13.566
   },
   "source": "bitview",
   "sources": [
     "bitview",
     "sheet"
   ],
-  "generated_at": "2026-12-27T13:00:21Z",
+  "generated_at": "2026-12-28T13:16:21Z",
   "data_start": "2012-06-01",
-  "data_end": "2026-12-27",
-  "row_count": 5323,
+  "data_end": "2026-12-28",
+  "row_count": 5324,
   "bands": [
     {
       "lo": 0,
@@ -102,12 +102,12 @@
     "explore21": "Explore21 (https://charts.explore21.com), data CC BY 4.0"
   },
   "live_price": {
-    "price": 49770.68,
+    "price": 48249.85,
     "source": "Coinbase",
-    "fetched_at": "2026-12-27T13:00:21Z"
+    "fetched_at": "2026-12-28T13:16:21Z"
   },
   "update": {
-    "fetched": "bitview 2026-12-24..2026-12-27",
+    "fetched": "bitview 2026-12-25..2026-12-28",
     "added": 1,
     "updated": 1,
     "source": "bitview"
