@@ -1,36 +1,36 @@
 {
-  "date": "2026-12-30",
-  "index": 19.44,
-  "dca_factor": 1.5,
+  "date": "2026-12-31",
+  "index": 21.08,
+  "dca_factor": 0.5,
   "band": {
-    "lo": 10,
-    "hi": 20,
-    "label": "Very good time to buy",
-    "risk": "Low risk",
-    "dca": 1.5,
-    "color": "#22c55e",
-    "range_label": "11-20"
+    "lo": 20,
+    "hi": 30,
+    "label": "Good time to buy",
+    "risk": "Moderate-low risk",
+    "dca": 0.5,
+    "color": "#84cc16",
+    "range_label": "21-30"
   },
-  "btc_price": 48461.13,
+  "btc_price": 50744.78,
   "metrics": {
-    "puell_multiple": 0.669985,
-    "nupl": -0.017937,
-    "mvrv": 0.982379
+    "puell_multiple": 0.743034,
+    "nupl": 0.027968,
+    "mvrv": 1.028772
   },
   "risk_factors": {
-    "puell": 15.666,
-    "nupl": 29.004,
-    "mvrv": 13.648
+    "puell": 18.101,
+    "nupl": 30.559,
+    "mvrv": 14.575
   },
   "source": "bitview",
   "sources": [
     "bitview",
     "sheet"
   ],
-  "generated_at": "2026-12-30T13:09:03Z",
+  "generated_at": "2026-12-31T13:07:30Z",
   "data_start": "2012-06-01",
-  "data_end": "2026-12-30",
-  "row_count": 5326,
+  "data_end": "2026-12-31",
+  "row_count": 5327,
   "bands": [
     {
       "lo": 0,
@@ -102,12 +102,12 @@
     "explore21": "Explore21 (https://charts.explore21.com), data CC BY 4.0"
   },
   "live_price": {
-    "price": 48574.43,
+    "price": 50887.82,
     "source": "Coinbase",
-    "fetched_at": "2026-12-30T13:09:03Z"
+    "fetched_at": "2026-12-31T13:07:30Z"
   },
   "update": {
-    "fetched": "bitview 2026-12-27..2026-12-30",
+    "fetched": "bitview 2026-12-28..2026-12-31",
     "added": 1,
     "updated": 1,
     "source": "bitview"
